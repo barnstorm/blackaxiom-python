@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("cargo", "build", "--locked", "-j", "2", "--manifest-path", scribe / "Cargo.toml",
          "--target-dir", target, "--bin", "scribe"),
         ("uvx", "--from", "maturin==1.12.6", "maturin", "build", "--release",
-         "--locked", "-j", "2", "--interpreter", base, "--out", tmp),
+         "--locked", "-j", "4", "--interpreter", base, "--out", tmp),
     )
     os.environ["BLACKAXIOM_SCRIBE"] = str(target / "debug" / ("scribe.exe" if os.name == "nt" else "scribe"))
     fixture = root / "target" / "experience"

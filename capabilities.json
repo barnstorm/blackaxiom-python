@@ -89,21 +89,6 @@
         "since": "0.5.0",
         "why": "Queue and telemetry limits use the defaults."
       },
-      "load_migrated": {
-        "since": "0.5.0",
-        "why": "Without it a save cannot follow a changed export.",
-        "blocks": true
-      },
-      "narrative_input": {
-        "since": "0.5.0",
-        "why": "Without it Python cannot answer a story request.",
-        "blocks": true
-      },
-      "narrative_requests": {
-        "since": "0.5.0",
-        "why": "Without it Python cannot see what a story is waiting for.",
-        "blocks": true
-      },
       "open_intents": {
         "since": "0.5.0",
         "why": "Only host_intents() is exposed."

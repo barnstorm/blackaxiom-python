@@ -90,6 +90,14 @@ ORACLE is outside this build. Check `blackaxiom.FEATURES` for the linked parts.
   Reconcile outstanding work on load before repeating outside effects.
   `require_complete()` rejects saves with unsaved components. The restore
   path disables silent restart. Read `load_info` for Host diagnostics.
+* To open a save in a changed export, pass the archived packages that changed
+  to `Session.load_migrated`, for example `{"previous_world": old_world}`. The
+  SDK's host integration guide lists the changes the Host accepts. Check
+  `load_info["mismatched"]` and keep the original save until the new one loads.
+* `host_requests()` lists what a story is waiting for the game to do. Answer
+  with `report_outcome`. `narrative_requests()` also lists the requests the
+  Host routes to the world. `narrative_input` sends an OMEN command directly,
+  such as `core:instantiate_graph`.
 
 In the full BlackAxiom development workspace, `bazel test //checks:python_bindings`
 invokes the same verifier. The initial test platform is Windows x64 with CPython 3.11. The

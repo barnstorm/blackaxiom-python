@@ -111,6 +111,27 @@ impl Session {
         })
     }
 
+    /// Restore into a changed export, given the archived packages it replaces.
+    #[staticmethod]
+    fn load_migrated(
+        py: Python<'_>,
+        path: PathBuf,
+        world: String,
+        checkpoint: &Bound<'_, PyAny>,
+        migration: &Bound<'_, PyAny>,
+    ) -> PyResult<Self> {
+        let dir = directory(path)?;
+        let block = input(checkpoint)?;
+        let evidence = input(migration)?;
+        let (worker, info) = Worker::start(py, "load_migrated", move || {
+            host::Session::load_migrated(&dir, &world, &block, None, false, &evidence)
+        })?;
+        Ok(Self {
+            worker: Some(worker),
+            load_info: output(py, &info)?,
+        })
+    }
+
     fn close(&mut self, py: Python<'_>) {
         let worker = self.worker.take();
         py.detach(move || drop(worker));
@@ -259,6 +280,25 @@ impl Session {
 
     fn host_requests(&mut self, py: Python<'_>) -> PyResult<Object> {
         self.run(py, "host_requests", move |s| Ok(s.host_requests()))
+    }
+
+    fn narrative_requests(&mut self, py: Python<'_>) -> PyResult<Object> {
+        self.run(py, "narrative_requests", move |s| {
+            Ok(Value::List(s.narrative_requests()))
+        })
+    }
+
+    fn narrative_input(
+        &mut self,
+        py: Python<'_>,
+        operation_id: String,
+        input_type: String,
+        payload: &Bound<'_, PyAny>,
+    ) -> PyResult<Object> {
+        let payload = input(payload)?;
+        self.run(py, "narrative_input", move |s| {
+            s.narrative_input(&operation_id, &input_type, payload)
+        })
     }
 
     fn retention_policy(&mut self, py: Python<'_>) -> PyResult<Object> {
