@@ -1,0 +1,19 @@
+[package]
+name = "blackaxiom-python"
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+host = { package = "blackaxiom-host", path = "../blackaxiom-host" }
+nexus = { package = "blackaxiom-nexus", path = "../blackaxiom-nexus" }
+pyo3 = { version = "0.27.2", features = ["extension-module", "abi3-py311"] }
+
+[profile.dev]
+debug = 0
+incremental = false
