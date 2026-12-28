@@ -1,4 +1,8 @@
-"""Build the native wheel and exercise only its installed API."""
+"""Build the native wheel and exercise only its installed API.
+
+With --sdk, also check the wheel against that SDK's capabilities. With --out, keep the
+wheel that passed. Nothing is written there unless every check passes."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -6,6 +10,13 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parent
+example = root / "fixtures/experience/project.json"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--sdk", type=Path)
+parser.add_argument("--out", type=Path)
+args = parser.parse_args()
+if args.out:
+    args.out = args.out.resolve()
 
 
 def run(*args):
@@ -21,8 +32,8 @@ with tempfile.TemporaryDirectory() as tmp:
         "--target-dir", target, "--bin", "scribe")
     os.environ["BLACKAXIOM_SCRIBE"] = str(target / "debug" / ("scribe.exe" if os.name == "nt" else "scribe"))
     fixture = root / "target" / "experience"
-    fixture.mkdir(exist_ok=True)
-    shutil.copyfile(root.parent / "blackaxiom-sdk/examples/experience/project.json", fixture / "project.json")
+    fixture.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(example, fixture / "project.json")
     run(os.environ["BLACKAXIOM_SCRIBE"], "export", fixture)
     env = Path(tmp) / "env"
     # A stable interpreter path lets Cargo reuse PyO3 across isolated installs.
@@ -38,6 +49,15 @@ with tempfile.TemporaryDirectory() as tmp:
     run(python, "-I", "-m", "unittest", "discover", "-s", "tests", "-v")
     run(python, "-I", "examples/quality.py")
     run(python, "-I", "examples/author.py",
-        root.parent / "blackaxiom-sdk/examples/experience/project.json", Path(tmp) / "winner")
+        example, Path(tmp) / "winner")
     run(python, "-I", "examples/discover.py",
-        root.parent / "blackaxiom-sdk/examples/experience/project.json", Path(tmp) / "discovery")
+        example, Path(tmp) / "discovery")
+    report = Path(tmp) / "capabilities.json"
+    if args.sdk:
+        run(python, "-I", "capabilities.py", "--sdk", args.sdk.resolve(),
+            "--host", root.parent / "blackaxiom-host", "--report", report)
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(wheel, args.out)
+        if args.sdk:
+            shutil.copy2(report, args.out)

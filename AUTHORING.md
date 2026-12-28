@@ -58,7 +58,7 @@ the wheel in `.venv` as described in the README, use PowerShell.
 
 ```powershell
 $env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
-.venv/Scripts/python.exe examples/author.py ../blackaxiom-sdk/examples/experience/project.json selected
+.venv/Scripts/python.exe examples/author.py fixtures/experience/project.json selected
 ```
 
 Use a fresh output directory. The [example](examples/author.py) compares

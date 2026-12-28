@@ -7,7 +7,7 @@ SCRIBE binary as described below. The first command emits JSON for agent
 inspection. The second reruns the search and extracts a selected contrast.
 
 ```powershell
-$source = "../blackaxiom-sdk/examples/experience/project.json"
+$source = "fixtures/experience/project.json"
 python -m blackaxiom.search $source
 python -m blackaxiom.search $source --index 0 --extract reduced
 ```
@@ -19,7 +19,7 @@ from pathlib import Path
 from blackaxiom.authoring import Project
 from blackaxiom.search import scan, minimize
 
-project = Project.read("../blackaxiom-sdk/examples/experience/project.json")
+project = Project.read("fixtures/experience/project.json")
 matches = scan(project, seeds=(7, 31))
 if matches:
     print(matches[0].summary())
@@ -101,7 +101,7 @@ choose an unused output path.
 
 ```powershell
 $env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
-.venv/Scripts/python.exe examples/discover.py ../blackaxiom-sdk/examples/experience/project.json discovery
+.venv/Scripts/python.exe examples/discover.py fixtures/experience/project.json discovery
 ```
 
 The run writes a local evidence file and an ordinary SCRIBE project under
@@ -115,7 +115,7 @@ The export remains useful without the Python discovery code.
 from blackaxiom.authoring import Project
 from blackaxiom.discovery import Study
 
-project = Project.read("../blackaxiom-sdk/examples/experience/project.json")
+project = Project.read("fixtures/experience/project.json")
 study = Study(until=20, observe_at=15, actors=["agent:controller"], facts=["agent.risk"])
 steps = project.rows("living_runs")["run:two"]["steps"]
 trial = study.run(project, steps, seed=7)

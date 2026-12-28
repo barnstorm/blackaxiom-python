@@ -8,7 +8,7 @@ import unittest
 from blackaxiom.authoring import Project, Reference, compile_project
 from blackaxiom.experiment import Experiment
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "blackaxiom-sdk/examples"
+EXAMPLES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 class Authoring(unittest.TestCase):

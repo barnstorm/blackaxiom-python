@@ -19,10 +19,11 @@ python bootstrap.py
 python verify.py
 ```
 
-`bootstrap.py` checks out the tested revisions of eight companion repositories
-as siblings of this directory. Existing checkouts stay untouched. Cargo uses
-these local paths. ORACLE remains disabled in the wheel. SCRIBE and the SDK
-provide the compiler and test fixtures. The verifier builds SCRIBE and the
+`bootstrap.py` checks out the tested revisions of seven companion repositories,
+listed in `revisions.json`, as siblings of this directory. Existing checkouts
+stay untouched. Cargo uses these local paths. ORACLE remains disabled in the
+wheel. SCRIBE compiles the test projects in `fixtures/`, which are copies of the
+SDK's examples. The verifier builds SCRIBE and the
 release wheel, installs the wheel in a temporary environment and runs the
 examples and the test suite.
 
@@ -37,7 +38,7 @@ uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.5.0-cp311-abi
 .venv/Scripts/python.exe examples/quality.py
 ```
 
-The verifier compiles the SDK's `examples/experience` into `target/experience`.
+The verifier compiles `fixtures/experience` into `target/experience`.
 Pass another exported project directory with the same scenarios as an
 argument to override it. Two returns normally lead to two notices and
 a test. Suspend the office just after reloading and it cannot issue the second
@@ -93,3 +94,24 @@ ORACLE is outside this build. Check `blackaxiom.FEATURES` for the linked parts.
 In the full BlackAxiom development workspace, `bazel test //checks:python_bindings`
 invokes the same verifier. The initial test platform is Windows x64 with CPython 3.11. The
 wheel targets the CPython 3.11 stable ABI.
+
+## Releasing with the SDK
+
+A wheel is released as part of an SDK release, never by itself. `release.py`
+does each step and pushes, tags and publishes nothing.
+
+1. Land the engines. In the SDK, generate the candidate manifest.
+2. `python release.py pins --sdk ../blackaxiom-sdk` rewrites `revisions.json`
+   from it. Commit that here, then generate the manifest again so that it names
+   the new Python commit.
+3. `python release.py build --sdk ../blackaxiom-sdk --out dist/release` clones
+   the pinned commits into a temporary workspace, runs the verifier there and
+   keeps the wheel that passed with its digest in `release.json`. In the
+   development workspace this is `bazel test //checks:python_release`.
+4. Commit the SDK. `python release.py seal --sdk ../blackaxiom-sdk --out dist/release`
+   checks that nothing has moved since the test and records the SDK commit.
+
+The build fails when the engines offer something this package neither covers nor
+lists. [capabilities.json](capabilities.json) holds the list, and the notes at
+the top of [capabilities.py](capabilities.py) explain its groups. An `unbound`
+entry with `"blocks": true` stops a release until it is bound.
