@@ -39,3 +39,5 @@ with tempfile.TemporaryDirectory() as tmp:
     run(python, "-I", "examples/quality.py")
     run(python, "-I", "examples/author.py",
         root.parent / "blackaxiom-sdk/examples/experience/project.json", Path(tmp) / "winner")
+    run(python, "-I", "examples/discover.py",
+        root.parent / "blackaxiom-sdk/examples/experience/project.json", Path(tmp) / "discovery")

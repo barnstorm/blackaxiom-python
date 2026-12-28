@@ -4,6 +4,9 @@ Run an exported world in the Python process. Python chooses the inputs, inspects
 reports and handles external work. The Rust Host coordinates EDICT, ANIMUS and
 OMEN. The wheel embeds these providers and needs no game engine or server.
 
+[Behavior discovery](DISCOVERY.md) traces a choice to its evidence, tests
+alternative explanations and transfers a learned preference into another project.
+
 ## Build from a fresh clone
 
 Use a new workspace with Git, Rust, a native linker, uv and CPython 3.11
@@ -20,7 +23,7 @@ python verify.py
 as siblings of this directory. Existing checkouts stay untouched. Cargo uses
 these local paths. ORACLE remains disabled in the wheel. SCRIBE and the SDK
 provide the compiler and test fixtures. The verifier builds SCRIBE and the
-release wheel, installs the wheel in a temporary environment and runs both
+release wheel, installs the wheel in a temporary environment and runs the
 examples and the test suite.
 
 ## Try it
@@ -30,7 +33,7 @@ After verification, run the following in PowerShell from this directory.
 ```powershell
 uv venv --python 3.11 .venv
 uvx --from maturin==1.12.6 maturin build --release --locked -j 2 --interpreter .venv/Scripts/python.exe --out dist
-uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.3.0-cp311-abi3-win_amd64.whl
+uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.5.0-cp311-abi3-win_amd64.whl
 .venv/Scripts/python.exe examples/quality.py
 ```
 
