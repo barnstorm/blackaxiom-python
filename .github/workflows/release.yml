@@ -1,0 +1,180 @@
+# See nightly.py for each step and README.md, "Releasing with the SDK", for the whole path.
+name: Release
+
+on:
+  schedule:
+    - cron: "17 5 * * *"  # test new engine commits and pin them
+    - cron: "17 8 * * *"  # draft a release once the SDK, at 06:47, has named the tested commit
+  workflow_dispatch:
+    inputs:
+      rehearse:
+        description: Test the wheel even if nothing is due, and change nothing
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release
+
+env:
+  RUST: "1.100.1"
+  UV: "0.10.4"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # only a writer can see draft releases
+      actions: read
+    outputs:
+      stage: ${{ steps.plan.outputs.stage }}
+      commit: ${{ steps.plan.outputs.commit }}
+      artifact: ${{ steps.plan.outputs.artifact }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {path: blackaxiom-python, ref: main, fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {path: blackaxiom-sdk, repository: barnstorm/blackaxiom-sdk, ref: main, persist-credentials: false}
+      - id: plan
+        working-directory: blackaxiom-python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.rehearse && '--force' || '' }}
+        run: python3 nightly.py plan --sdk ../blackaxiom-sdk $FORCE
+
+  # Runs code from every repository, so it holds no permission to write.
+  test:
+    needs: plan
+    if: needs.plan.outputs.stage == 'test'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.prepare.outputs.commit }}
+      changed: ${{ steps.prepare.outputs.changed }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: blackaxiom-python
+    steps:
+      - run: git config --global core.autocrlf false && git config --global core.longpaths true
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {path: blackaxiom-python, ref: main, fetch-depth: 0, persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.11"}
+      - name: Install the toolchain
+        run: |
+          rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+          python -m pip install --quiet "uv==$UV"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Test the release tools
+        run: python -m unittest discover -s tools_tests
+      - id: prepare
+        name: Move the pins and generate the SDK candidate
+        run: python nightly.py prepare 2>&1 | tee ../gate.log
+      - name: Build and test the wheel
+        run: python release.py build --sdk ../blackaxiom-sdk --out ../tested 2>&1 | tee -a ../gate.log
+      - if: steps.prepare.outputs.changed == 'true'
+        run: python nightly.py bundle ../tested/commit.bundle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.rehearse && 'rehearsal' || steps.prepare.outputs.artifact }}
+          path: tested/
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: gate-log, path: gate.log, if-no-files-found: ignore, retention-days: 14}
+
+  land:
+    needs: test
+    if: needs.test.outputs.changed == 'true' && !inputs.rehearse
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: tested-*, path: tested, merge-multiple: true}
+      - env:
+          COMMIT: ${{ needs.test.outputs.commit }}
+        run: |
+          python3 nightly.py land tested/commit.bundle "$COMMIT"
+          git push origin HEAD:main
+
+  draft:
+    needs: plan
+    if: needs.plan.outputs.stage == 'draft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      COMMIT: ${{ needs.plan.outputs.commit }}
+      ARTIFACT: ${{ needs.plan.outputs.artifact }}
+      RUN: ${{ needs.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {path: blackaxiom-python, ref: "${{ needs.plan.outputs.commit }}", fetch-depth: 0, persist-credentials: false}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {path: blackaxiom-sdk, repository: barnstorm/blackaxiom-sdk, ref: main, persist-credentials: false}
+      - name: Seal the tested wheel and draft the release
+        working-directory: blackaxiom-python
+        run: |
+          gh run download "$RUN" --name "$ARTIFACT" --dir ../tested
+          rm -f ../tested/commit.bundle
+          python3 release.py seal --sdk ../blackaxiom-sdk --out ../tested
+          python3 nightly.py notes --out ../tested --to ../notes.md
+          version=$(python3 -c 'import nightly; print(nightly.version())')
+          # A draft of the same version for an older commit was never published. Replace it.
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "v$version" --yes
+          fi
+          gh release create "v$version" --draft --target "$COMMIT" --title "BlackAxiom for Python $version" \
+            --notes-file ../notes.md ../tested/*
+
+  report:
+    needs: [plan, test, land, draft]
+    if: always() && !inputs.rehearse
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The nightly release check fails
+      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      WORKED: ${{ needs.test.result == 'success' || needs.draft.result == 'success' }}
+      URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          issue=$(gh issue list --state open --author "app/github-actions" --json number,title --jq ".[]|select(.title==\"$TITLE\")|.number" | head -1)
+          if [ "$FAILED" = true ]; then
+            gh run download "$GITHUB_RUN_ID" --name gate-log --dir log 2>/dev/null || true
+            {
+              echo "[This run]($URL) failed. Nothing was released."
+              if [ -f log/gate.log ]; then
+                echo; echo '~~~~text'
+                { grep -E '^(FAIL|BLOCKS RELEASE|ERROR|error)' log/gate.log | head -40; echo ...; tail -25 log/gate.log; } | cut -c1-300
+                echo '~~~~'
+              fi
+            } > body.md
+            if [ -n "$issue" ]; then gh issue comment "$issue" --body-file body.md
+            else gh issue create --title "$TITLE" --body-file body.md; fi
+          elif [ "$WORKED" = true ] && [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "[This run]($URL) passed."
+          fi

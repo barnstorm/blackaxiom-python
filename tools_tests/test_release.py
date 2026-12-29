@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -44,6 +45,22 @@ class Capabilities(unittest.TestCase):
             self.assertEqual(capabilities.session_methods(Path(tmp)), {"yes", "also"})
 
 
+class PersonalPaths(unittest.TestCase):
+    def test_every_spelling_is_found(self):
+        home = "C:\\Users\\Some One"
+        with TemporaryDirectory() as tmp:
+            for number, (text, found) in enumerate([
+                (home.encode(), True), (b"c:/users/some one/x", True), (b"C:\\\\Users\\\\x", True),
+                (b"file:///C:%5CUsers%5Cx", True), (home.encode("utf-16-le"), True), (b"/home/someone/x", True),
+                (b"C:\\ProgramData\\ba-py-1\\src", False), (b"registry users / home", False),
+            ]):
+                file = Path(tmp) / f"{number}.zip"
+                with zipfile.ZipFile(file, "w") as z:
+                    z.writestr("m", text)
+                with self.subTest(text):
+                    self.assertEqual(release.personal_paths(file, [home, "/home/someone"]), ["m"] if found else [])
+
+
 class Seal(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -58,9 +75,11 @@ class Seal(unittest.TestCase):
         self.commit()
         self.out.mkdir()
         (self.out / "w.whl").write_bytes(b"wheel")
+        (self.out / "e.zip").write_bytes(b"example")
         release.write(self.out / "release.json", {
             "python": {"commit": "a" * 40}, "engines": {name: "a" * 40 for name in release.PINNED},
             "wheel": {"file": "w.whl", "sha256": release.digest(self.out / "w.whl")},
+            "example": {"file": "e.zip", "sha256": release.digest(self.out / "e.zip")},
             "sdk": {"commit": None, "inputs": release.inputs(self.sdk)}})
 
     def commit(self):
@@ -73,6 +92,7 @@ class Seal(unittest.TestCase):
         release.seal(self.sdk, self.out)
         self.assertEqual(json.loads((self.out / "release.json").read_text())["sdk"]["commit"],
                          release.git(self.sdk, "rev-parse", "HEAD"))
+        self.assertEqual(len((self.out / "SHA256SUMS.txt").read_text().splitlines()), 3)
 
     def test_seal_refuses_what_was_not_tested(self):
         def swap_wheel():
@@ -105,7 +125,11 @@ p = argparse.ArgumentParser(); p.add_argument("--sdk"); p.add_argument("--out", 
 here = pathlib.Path(__file__).resolve().parent
 assert (here.parent / "blackaxiom-omen/engine.txt").read_text() == "pinned"
 if (here / "fail").exists(): raise SystemExit("a check failed")
-a.out.mkdir(); (a.out / "x.whl").write_bytes(b"tested")
+import zipfile
+a.out.mkdir()
+with zipfile.ZipFile(a.out / "x.whl", "w") as z: z.writestr("built", str(here) if not (here / "leak").exists() else "D:/Users/someone/x")
+(here / "target/experience/dist").mkdir(parents=True)
+for f in ("target/experience/project.json", "target/experience/dist/w.json"): (here / f).write_text("{}")
 (a.out / "capabilities.json").write_text(json.dumps({"unbound": ["s: gap"]}))
 """
 
@@ -126,7 +150,7 @@ class Build(unittest.TestCase):
         for file in ("schemas/a.json", "examples/experience/project.json", "examples/market/project.json"):
             (self.sdk / file).parent.mkdir(parents=True, exist_ok=True)
             (self.sdk / file).write_text("{}\n")
-        self.repo(release.NAME, {"verify.py": VERIFY, "Cargo.toml": '[package]\nversion = "0.5.0"\n',
+        self.repo(release.NAME, {"verify.py": VERIFY, "LICENSE": "MIT", "examples/quality.py": "", "Cargo.toml": '[package]\nversion = "0.5.0"\n',
                                  "fixtures/experience/project.json": "{}\n", "fixtures/market/project.json": "{}\n",
                                  "revisions.json": json.dumps(release.pins(self.data))})
         self.candidate()
@@ -152,7 +176,8 @@ class Build(unittest.TestCase):
         (self.space / "blackaxiom-omen/engine.txt").write_text("somebody is editing this")
         release.build(self.sdk, self.out)
         record = json.loads((self.out / "release.json").read_text())
-        self.assertEqual((self.out / "x.whl").read_bytes(), b"tested")
+        with zipfile.ZipFile(self.out / "quality-0.5.0.zip") as example:
+            self.assertEqual(example.namelist(), ["LICENSE", "dist/w.json", "project.json", "quality.py"])
         self.assertEqual(record["wheel"]["sha256"], release.digest(self.out / "x.whl"))
         self.assertEqual(record["known_gaps"], ["s: gap"])
         self.assertIsNone(record["sdk"]["commit"])
@@ -162,6 +187,13 @@ class Build(unittest.TestCase):
         self.repo(release.NAME, {"fail": ""})
         self.candidate()
         with self.assertRaises(subprocess.CalledProcessError):
+            release.build(self.sdk, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_a_wheel_that_names_a_users_folder_is_refused(self):
+        self.repo(release.NAME, {"leak": ""})
+        self.candidate()
+        with self.assertRaisesRegex(SystemExit, "names a user's folder in built"):
             release.build(self.sdk, self.out)
         self.assertFalse(self.out.exists())
 

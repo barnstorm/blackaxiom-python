@@ -16,12 +16,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import tomllib
+import zipfile
 
 ROOT = Path(__file__).resolve().parent
 NAME = "blackaxiom-python"
@@ -96,6 +98,50 @@ def clone(source, target, commit, remote):
     git(target, "checkout", "--quiet", "--detach", commit)
 
 
+def build_folder():
+    """Compilers and the wheel's bill of materials record absolute paths, so build outside the user's own folder."""
+    base = os.environ.get("BLACKAXIOM_BUILD_ROOT") or (os.environ.get("ProgramData", r"C:\ProgramData") if os.name == "nt" else None)
+    return Path(tempfile.mkdtemp(prefix="ba-py-", dir=base))
+
+
+def neutral_flags(work, env):
+    """Rename the machine's folders in compiled code."""
+    cargo = env.get("CARGO_HOME") or str(Path.home() / ".cargo")
+    rustup = env.get("RUSTUP_HOME") or str(Path.home() / ".rustup")
+    flags = env.pop("CARGO_ENCODED_RUSTFLAGS", "").split("\x1f") + env.pop("RUSTFLAGS", "").split()
+    flags += [f"--remap-path-prefix={path}={name}" for path, name in ((cargo, "cargo"), (rustup, "rustup"), (work, "build"))]
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flag for flag in flags if flag)
+
+
+def personal_paths(archive, homes=None):
+    """Members of a zip that name a user's folder, however the path is written."""
+    homes = [str(Path.home())] if homes is None else homes
+    slash = rb"(?:\\{1,2}|/|%5c|%2f)"
+    patterns = [rb"[a-z]:" + slash + rb"users" + slash]
+    for home in homes:
+        parts = [re.escape(part.lower().encode()) for part in re.split(r"[\\/]+", home) if part]
+        if len(parts) > 1:
+            patterns.append(slash.join(parts))
+    found = []
+    with zipfile.ZipFile(archive) as files:
+        for name in files.namelist():
+            data = files.read(name).lower()
+            # UTF-16 text is the same bytes with zeros between them.
+            if any(re.search(p, text) for p in patterns for text in (data, data.replace(b"\0", b""))):
+                found.append(name)
+    return found
+
+
+def pack_example(root, target):
+    """What a reader needs to try the wheel: the example, its project and the compiled export."""
+    project = root / "target/experience"
+    files = {"quality.py": root / "examples/quality.py", "LICENSE": root / "LICENSE", "project.json": project / "project.json"}
+    files |= {f"dist/{file.name}": file for file in (project / "dist").iterdir() if file.is_file()}
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
+        for name in sorted(files):
+            out.writestr(zipfile.ZipInfo(name), files[name].read_bytes(), zipfile.ZIP_DEFLATED)
+
+
 def remove(folder):
     def writable(function, path, _):
         os.chmod(path, stat.S_IWRITE)
@@ -118,30 +164,40 @@ def build(sdk, out):
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty. An earlier release may be there.")
     tested = inputs(sdk)
-    work = Path(tempfile.mkdtemp(prefix="ba-py-"))
+    work = build_folder()
     try:
         for name, pin in pins(data).items():
             clone(ROOT.parent / name, work / name, pin["commit"], pin["remote"])
         clone(ROOT, work / NAME, commit, data["repositories"][NAME]["remote"])
         env = {k: v for k, v in os.environ.items() if k != "CARGO_TARGET_DIR"}
+        neutral_flags(work, env)
+        (work / "tmp").mkdir()
+        env.update(TEMP=str(work / "tmp"), TMP=str(work / "tmp"), TMPDIR=str(work / "tmp"))
         subprocess.run([sys.executable, work / NAME / "verify.py", "--sdk", sdk, "--out", work / "passed"],
                        cwd=work / NAME, env=env, check=True)
         for name in [*pins(data), NAME]:
             if git(work / name, "status", "--porcelain", "-uno"):
                 raise SystemExit(f"The build changed tracked files in {name}")
         wheel, = (work / "passed").glob("*.whl")
+        example = work / "passed" / f"quality-{version}.zip"
+        pack_example(work / NAME, example)
+        for archive in (wheel, example):
+            if named := personal_paths(archive):
+                raise SystemExit(f"{archive.name} names a user's folder in {', '.join(named)}")
         if inputs(sdk) != tested or clean_head(ROOT) != commit:
             raise SystemExit("The release inputs changed during the build. Build again.")
         record = {
             "format": "blackaxiom.python_release", "version": 1,
             "python": {"version": version, "commit": commit},
             "wheel": {"file": wheel.name, "sha256": digest(wheel), "bytes": wheel.stat().st_size},
+            "example": {"file": example.name, "sha256": digest(example)},
             "engines": {name: pin["commit"] for name, pin in pins(data).items()},
             "sdk": {"commit": None, "inputs": tested},
             "known_gaps": json.loads((work / "passed/capabilities.json").read_text(encoding="utf8"))["unbound"],
         }
         out.mkdir(parents=True, exist_ok=True)
         shutil.copy2(wheel, out)
+        shutil.copy2(example, out)
         write(out / "release.json", record)
     finally:
         remove(work)
@@ -154,6 +210,8 @@ def seal(sdk, out):
     problems = []
     if digest(out / record["wheel"]["file"]) != record["wheel"]["sha256"]:
         problems.append("the wheel is not the one that was tested")
+    if digest(out / record["example"]["file"]) != record["example"]["sha256"]:
+        problems.append("the example is not the one that was tested")
     if {name: pin["commit"] for name, pin in pins(data).items()} != record["engines"]:
         problems.append("the engine pins have moved")
     if data["repositories"].get(NAME, {}).get("commit") != record["python"]["commit"]:
@@ -164,6 +222,8 @@ def seal(sdk, out):
         raise SystemExit("Build again: " + "; ".join(problems))
     record["sdk"]["commit"] = commit
     write(out / "release.json", record)
+    names = [record["wheel"]["file"], record["example"]["file"], "release.json"]
+    (out / "SHA256SUMS.txt").write_text("".join(f"{digest(out / name)}  {name}\n" for name in names), newline="\n")
     print(f"sealed {record['wheel']['file']} with SDK {commit}")
 
 

@@ -105,8 +105,30 @@ wheel targets the CPython 3.11 stable ABI.
 
 ## Releasing with the SDK
 
-A wheel is released as part of an SDK release, never by itself. `release.py`
-does each step and pushes, tags and publishes nothing.
+A wheel is released as part of an SDK release, never by itself.
+
+### On GitHub
+
+The Release workflow runs every night and from the Actions tab. No repository
+writes to another, so it takes three turns:
+
+1. Here, when an engine's `main` or this package has changed: move the pins,
+   raise the version if it was already released, then build and test the wheel.
+   If everything passes, commit the pins to `main`.
+2. In the SDK: name that commit in the manifest, run the SDK and Godot checks,
+   and commit the manifest to `main`.
+3. Here again: draft a GitHub release with the wheel from step 1 and notes
+   listing the commits.
+
+**Read the draft, edit its notes and publish it.** Nothing is public before
+that. A failure opens an issue that says what broke, and the next good run
+closes it. Raise the minor version yourself when you add to the API. Start the
+workflow with "rehearse" ticked to test it without changing anything. GitHub
+stops scheduled runs after 60 days without a commit. Start one by hand to resume.
+
+### By hand
+
+`release.py` does each step and pushes, tags and publishes nothing.
 
 1. Land the engines. In the SDK, generate the candidate manifest.
 2. `python release.py pins --sdk ../blackaxiom-sdk` rewrites `revisions.json`
