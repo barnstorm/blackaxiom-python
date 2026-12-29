@@ -13,15 +13,27 @@ OMEN. The wheel embeds these providers and needs no game engine or server.
 
 ## Install a published wheel
 
-Download the Windows x64 `.whl` from [GitHub Releases](https://github.com/barnstorm/blackaxiom-python/releases).
-From PowerShell in the download directory, with one BlackAxiom wheel present,
-run the following. These examples use uv and CPython 3.11.
+Download the Windows x64 `.whl` and matching `quality-*.zip` from [GitHub Releases](https://github.com/barnstorm/blackaxiom-python/releases).
+Place both files in a fresh directory. In PowerShell there, use uv and
+CPython 3.11 to run the compiled example without building any engines.
 
 ```powershell
 uv venv --python 3.11 .venv
 uv pip install --python .venv/Scripts/python.exe (Get-Item ./blackaxiom-*.whl).FullName
 .venv/Scripts/python.exe -c "import blackaxiom as ba; print(ba.__version__, ba.FEATURES)"
+Expand-Archive -LiteralPath (Get-Item ./quality-*.zip).FullName -DestinationPath quality
+.venv/Scripts/python.exe quality/quality.py quality
 ```
+
+The two runs should print these counts after saving and restoring.
+
+```text
+run:two {'notice': 2, 'test': 1, 'release': 0}
+run:refused {'notice': 1, 'test': 0, 'release': 1}
+```
+
+Both runs use the same rules. Suspending the office prevents a second notice,
+so the controller releases the lot. [See the two scenarios](examples/quality.py).
 
 Use the docs at the tag matching the installed version. The examples here
 target **0.7.0**. If that wheel is unavailable, build this checkout below.
@@ -50,20 +62,11 @@ $env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
 runs tests and examples in an isolated environment. `--out` keeps the tested
 wheel. Use a fresh output directory so the install selects only that build.
 
-The two runs should print these counts after saving and restoring.
-
-```text
-run:two {'notice': 2, 'test': 1, 'release': 0}
-run:refused {'notice': 1, 'test': 0, 'release': 1}
-```
-
-Both runs use the same rules. Suspending the office prevents a second notice,
-so the controller releases the lot. [See the two scenarios](examples/quality.py).
-
 ## Run a session
 
 Run this from the repository root with `.venv/Scripts/python.exe` after
-verification. For your own project use its `dist` directory and the value of
+verification. If you unpacked the release example instead, change the
+export path to `"quality/dist"` here and in the replay example. For your own project use its `dist` directory and the value of
 `project.world_id` from its source. The commands and actor names below
 belong to the quality fixture.
 
