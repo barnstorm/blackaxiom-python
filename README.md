@@ -150,7 +150,9 @@ writes to another, so it takes three turns:
 2. In the SDK: name that commit in the manifest, run the SDK and Godot checks,
    and commit the manifest to `main`.
 3. Here again: draft a GitHub release with the wheel from step 1 and notes
-   listing the commits.
+   listing the commits. If an unpublished draft of this version exists, it moves
+   to the new build. Notes you have edited stay, with the newer commits listed
+   below them.
 
 **Read the draft, edit its notes and publish it.** Nothing is public before
 that. A failure opens an issue that says what broke, and the next good run

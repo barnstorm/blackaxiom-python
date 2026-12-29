@@ -134,14 +134,20 @@ jobs:
           gh run download "$RUN" --name "$ARTIFACT" --dir ../tested
           rm -f ../tested/commit.bundle
           python3 release.py seal --sdk ../blackaxiom-sdk --out ../tested
-          python3 nightly.py notes --out ../tested --to ../notes.md
           version=$(python3 -c 'import nightly; print(nightly.version())')
-          # A draft of the same version for an older commit was never published. Replace it.
+          # A draft of the same version for an older commit was never published. Move it to this build and keep
+          # notes that a person has edited. The target goes last, so a run that fails midway is done again.
           if [ "$(gh release view "v$version" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
-            gh release delete "v$version" --yes
+            gh release view "v$version" --json body,targetCommitish > ../draft.json
+            python3 nightly.py notes --out ../tested --to ../notes.md --draft ../draft.json
+            gh release upload "v$version" --clobber ../tested/*
+            # Without --tag GitHub can drop the tag of a draft.
+            gh release edit "v$version" --tag "v$version" --target "$COMMIT" --notes-file ../notes.md
+          else
+            python3 nightly.py notes --out ../tested --to ../notes.md
+            gh release create "v$version" --draft --target "$COMMIT" --title "BlackAxiom for Python $version" \
+              --notes-file ../notes.md ../tested/*
           fi
-          gh release create "v$version" --draft --target "$COMMIT" --title "BlackAxiom for Python $version" \
-            --notes-file ../notes.md ../tested/*
 
   report:
     needs: [plan, test, land, draft]

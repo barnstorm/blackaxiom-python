@@ -92,6 +92,26 @@ class Repository(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "main has moved"):
             nightly.land(file, commit)
 
+    def test_a_draft_keeps_edited_notes(self):
+        link = nightly.OWNER + "/blackaxiom-sdk/blob/{}/RELEASE-NOTES.md"
+        (self.root / "README.md").write_text("more\n")
+        nightly.commit_all("Later `work`")
+        commit = nightly.git("rev-parse", "HEAD")
+        fresh = "Fresh " + link.format("b2")
+
+        def renew(body):
+            return nightly.renew({"body": body, "targetCommitish": self.base}, fresh, commit)
+        ours = nightly.stamp("First " + link.format("a1"))
+        self.assertEqual(nightly.renew(None, fresh, commit), nightly.stamp(fresh))
+        self.assertEqual(renew(ours), nightly.stamp(fresh))
+        self.assertEqual(renew(ours.replace("\n", "\r\n")), nightly.stamp(fresh), "line endings are not an edit")
+        for body in (ours.replace("First", "My words"), "My words " + link.format("a1")):
+            kept = renew(body)
+            self.assertTrue(kept.startswith("My words " + link.format("b2")))
+            self.assertIn("- `Later 'work'`", kept)
+            self.assertNotIn("Fresh", kept)
+            self.assertIn("My words", renew(kept), "they stay at the next move too")
+
     def test_a_wheel_is_due_only_when_its_sources_change(self):
         nightly.git("tag", "v0.6.9")
         self.assertEqual(nightly.last_release(), "v0.6.9")

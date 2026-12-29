@@ -5,13 +5,14 @@
               branches, raise a used version and generate the SDK candidate
     bundle    the commits that `prepare` made, for the job that may push
     land      check such a bundle and fast-forward to it
-    notes     draft the notes for a GitHub release
+    notes     draft the notes for a GitHub release, keeping those a person has edited in an earlier draft
 
 Python writes only to its own repository. The SDK's workflow picks up a tested commit from there,
 runs its own gate and names the commit in its manifest. After that `plan` answers `draft`.
 Nothing here publishes: a person does that by publishing the draft.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -190,6 +191,32 @@ def notes(out):
     return "\n".join(lines)
 
 
+MARK = r"\n*<!-- drafted \w+ -->\s*$"
+
+
+def stamp(text):
+    """Notes end with their own digest, so that a later run can tell whether a person has edited them."""
+    text = text.rstrip()
+    return f"{text}\n\n<!-- drafted {hashlib.sha256(text.encode()).hexdigest()} -->\n"
+
+
+def renew(draft, fresh, commit):
+    """Notes for a draft that moves to `commit`. Edited notes stay, followed by what came after them."""
+    body = draft["body"].replace("\r\n", "\n").rstrip() if draft else ""
+    text = re.sub(MARK, "", body)
+    if not text or stamp(text).rstrip() == body:
+        return stamp(fresh)
+    # The links to the SDK follow the new build.
+    for file in ("RELEASE-NOTES.md", "RELEASE-MANIFEST.json"):
+        pattern = rf"{re.escape(OWNER)}/blackaxiom-sdk/blob/\w+/{re.escape(file)}"
+        if link := re.search(pattern, fresh):
+            text = re.sub(pattern, link[0], text)
+    subjects = git("log", "--reverse", "--format=%s", f"{draft['targetCommitish']}..{commit}").splitlines()
+    lines = [text, "", "## Added since these notes were edited", ""]
+    lines += [f"- `{subject.replace('`', chr(39))}`" for subject in subjects]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -205,6 +232,7 @@ def main():
     one = commands.add_parser("notes")
     one.add_argument("--out", type=Path, required=True)
     one.add_argument("--to", type=Path, required=True)
+    one.add_argument("--draft", type=Path, help="the draft to renew, from gh release view --json body,targetCommitish")
     args = parser.parse_args()
     if args.command == "plan":
         plan(args.sdk.resolve(), args.force)
@@ -215,7 +243,8 @@ def main():
     elif args.command == "land":
         land(args.file.resolve(), args.commit)
     else:
-        args.to.write_text(notes(args.out), encoding="utf8", newline="\n")
+        draft = json.loads(args.draft.read_text(encoding="utf8")) if args.draft else None
+        args.to.write_text(renew(draft, notes(args.out), git("rev-parse", "HEAD")), encoding="utf8", newline="\n")
 
 
 if __name__ == "__main__":
