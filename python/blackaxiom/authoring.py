@@ -18,12 +18,22 @@ if TYPE_CHECKING:
 Row = dict[str, Any]
 
 
+# NEXUS fixed values are scaled integers. SCRIBE supplies no element schema
+# for lists or maps, so only their outer type and map keys are declared.
+FIELD_TYPES = {
+    "bool": bool, "boolean": bool, "integer": int, "int": int, "fixed": int,
+    "string": str, "entity": str, "symbol": str, "list": list, "map": dict,
+}
+
+
 def checked(kind: str, value: Any, path: str) -> Any:
-    expected = {"bool": bool, "boolean": bool, "integer": int, "int": int, "string": str, "entity": str}.get(kind)
+    expected = FIELD_TYPES.get(kind)
     if expected and type(value) is not expected:
         raise TypeError(f"{path}: expected {kind}")
-    if kind == "entity" and not value:
-        raise ValueError(f"{path}: empty entity")
+    if kind in ("entity", "symbol") and not value:
+        raise ValueError(f"{path}: empty {kind}")
+    if kind == "map" and any(not isinstance(key, str) for key in value):
+        raise TypeError(f"{path}: expected string keys")
     if type(value) is int and not -(2**63) <= value < 2**63:
         raise OverflowError(path)
     return value

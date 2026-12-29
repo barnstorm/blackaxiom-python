@@ -34,7 +34,7 @@ After verification, run the following in PowerShell from this directory.
 ```powershell
 uv venv --python 3.11 .venv
 uvx --from maturin==1.12.6 maturin build --release --locked -j 2 --interpreter .venv/Scripts/python.exe --out dist
-uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.6.0-cp311-abi3-win_amd64.whl
+uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.7.0-cp311-abi3-win_amd64.whl
 .venv/Scripts/python.exe examples/quality.py
 ```
 
@@ -102,6 +102,51 @@ ORACLE is outside this build. Check `blackaxiom.FEATURES` for the linked parts.
 In the full BlackAxiom development workspace, `bazel test //checks:python_bindings`
 invokes the same verifier. The initial test platform is Windows x64 with CPython 3.11. The
 wheel targets the CPython 3.11 stable ABI.
+
+## Host controls and replay
+
+Use `Session.open_with_profile(path, world, profile, seed=0, graphs=...)` to
+select a NEXUS profile. Pass a dictionary such as one returned by `profile()`.
+Read `slots()` and `clock_owner()` before taking over the clock. After
+`set_clock_owner("driver")`, step with `step_tick_as("driver", sim.tick() + 1)`.
+
+```python
+with Session.open(path, world, 7) as sim:
+    sim.set_limits({**sim.limits(), "max_due_commands": 128})
+    sim.start_recording()
+    sim.step()
+    recording = sim.export_recording()  # export before stopping
+    sim.stop_recording()
+
+report = Session.replay_recording(path, world, recording)
+if not report["identical"]:
+    print(report["divergence"])
+```
+
+`Session.compare_recordings(a, b)` compares two runs without opening a world.
+Check the returned `identical` flag even when the call succeeds. Direct provider
+calls (`hand_off`, `submit_agency`, `start_activity`, `acquire_reservation` and
+`release_reservation`) are outside Host's recorded input stream. Make those
+changes before starting a recording if replay needs them in the initial save.
+
+* Inspect `due_commands()`, `coordinator_limits()` and `suspended_parts()`.
+  Suspend or resume `"agency"` or `"narrative"` with `suspend_part` and
+  `resume_part`.
+* `open_intents(prefix)` filters by action name. Use `execution_checkpoint(actor)`
+  before `hand_off(request)`. Pass NEXUS intent, handoff and reservation
+  dictionaries intact, including the lease epoch on release. Check the
+  returned receipt for the provider's decision.
+* `start_activity(activity)` reads an ANIMUS activity record with
+  `activity_id`, `definition_id` and `subject_id`. `set_promotion_rules(rules)`
+  accepts declarative rules. `clear_promotion_callback()` clears these too.
+  `representation_changes()` lists pending cohort contractions and expansions.
+* This wheel has no Python callback registration or external provider timeouts.
+  Raw Rust engine handles and the optional ORACLE provider stay separate.
+
+Generated source now types and checks `fixed` as a signed 64-bit integer,
+`symbol` as a nonempty string, `list` as `list[Any]` and `map` as
+`dict[str, Any]`. Regenerate existing modules for updated annotations.
+Previously unchecked values with incompatible types will now fail validation.
 
 ## Releasing with the SDK
 

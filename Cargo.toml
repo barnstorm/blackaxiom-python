@@ -1,6 +1,6 @@
 [package]
 name = "blackaxiom-python"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -10,6 +10,7 @@ name = "_native"
 crate-type = ["cdylib"]
 
 [dependencies]
+animus = { package = "blackaxiom-animus", path = "../blackaxiom-animus" }
 host = { package = "blackaxiom-host", path = "../blackaxiom-host" }
 nexus = { package = "blackaxiom-nexus", path = "../blackaxiom-nexus" }
 pyo3 = { version = "0.27.2", features = ["extension-module", "abi3-py311"] }

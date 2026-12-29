@@ -102,6 +102,20 @@ class Authoring(unittest.TestCase):
             result.publish(self.folder / "bad", "run:bad", watch=["quality:notice"])
         self.assertFalse((self.folder / "bad").exists())
 
+    def test_generated_value_types(self):
+        kinds = dict(cost="fixed", tag="symbol", items="list", context="map")
+        self.project.source["world_actions"].append(
+            dict(id="trade", inputs=list(kinds), parameter_types=kinds))
+        trade = self.generate(self.project, "exchange").actions.trade
+        values = dict(cost=125, tag="item:grain", items=["bag"], context={"count": 1})
+        self.assertEqual(trade(**values).params, values)
+        for key, invalid in [("cost", True), ("cost", 1.25), ("tag", 1),
+                             ("items", {}), ("context", []), ("context", {1: 2})]:
+            with self.subTest(key=key), self.assertRaises(TypeError):
+                trade(**{**values, key: invalid})
+        with self.assertRaises(OverflowError):
+            trade(**dict(values, cost=2**63))
+
     def test_generation(self):
         market = Project.read(EXAMPLES / "market/project.json")
         for key in ("class", "a:b", "a-b", "7'\n#"):

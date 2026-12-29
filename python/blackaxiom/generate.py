@@ -5,7 +5,7 @@ import keyword
 import re
 from pathlib import Path
 
-from .authoring import Project
+from .authoring import FIELD_TYPES, Project
 
 
 def names(keys):
@@ -32,7 +32,10 @@ def names(keys):
 
 
 def annotation(kind):
-    return {"entity": "str", "string": "str", "int": "int", "integer": "int", "bool": "bool", "boolean": "bool"}.get(kind, "Any")
+    field = FIELD_TYPES.get(kind)
+    if field is None:
+        return "Any"
+    return {list: "list[Any]", dict: "dict[str, Any]"}.get(field, field.__name__)
 
 
 def generate(project: Project, path: Path):

@@ -25,185 +25,25 @@
       }
     },
     "unbound": {
-      "acquire_reservation": {
-        "since": "0.5.0",
-        "why": "Reservations are not exposed."
-      },
-      "clear_decision_point": {
-        "since": "0.5.0",
-        "why": "Needs a Python callback contract."
-      },
-      "clear_promotion_callback": {
-        "since": "0.5.0",
-        "why": "Needs a Python callback contract."
-      },
-      "clock_owner": {
-        "since": "0.5.0",
-        "why": "Clock ownership is not exposed."
-      },
-      "compare_recordings": {
-        "since": "0.5.0",
-        "why": "Recordings can be exported but not compared."
-      },
-      "contract_cohort": {
-        "since": "0.5.0",
-        "why": "Representation changes are not exposed."
-      },
-      "coordinator_limits": {
-        "since": "0.5.0",
-        "why": "Coordinator limits use the defaults."
-      },
-      "decision_providers": {
-        "since": "0.5.0",
-        "why": "Useful once Python can register one."
-      },
-      "decisions": {
-        "since": "0.5.0",
-        "why": "The host chooser log is not exposed."
-      },
-      "due_commands": {
-        "since": "0.5.0",
-        "why": "Readable only through save()."
-      },
-      "execution_checkpoint": {
-        "since": "0.5.0",
-        "why": "Execution hand-off is not exposed."
-      },
-      "expand_cohort": {
-        "since": "0.5.0",
-        "why": "Representation changes are not exposed."
-      },
-      "export_hash": {
-        "since": "0.5.0",
-        "why": "Not exposed on its own."
-      },
-      "hand_off": {
-        "since": "0.5.0",
-        "why": "Execution hand-off is not exposed."
-      },
-      "is_recording": {
-        "since": "0.5.0",
-        "why": "Recording state is not readable."
-      },
-      "limits": {
-        "since": "0.5.0",
-        "why": "Queue and telemetry limits use the defaults."
-      },
-      "open_intents": {
-        "since": "0.5.0",
-        "why": "Only host_intents() is exposed."
-      },
-      "open_with_profile": {
-        "since": "0.5.0",
-        "why": "Sessions use the default deployment profile."
-      },
-      "profile": {
-        "since": "0.5.0",
-        "why": "Sessions use the default deployment profile."
-      },
-      "promotions": {
-        "since": "0.5.0",
-        "why": "Actor promotion is not exposed."
-      },
       "provider_timeout": {
         "since": "0.5.0",
-        "why": "Applies to host callbacks, which Python cannot supply yet."
+        "why": "Applies only to external providers, pending the Python callback contract."
       },
       "register_decision_provider": {
         "since": "0.5.0",
         "why": "Needs a Python callback contract."
       },
-      "release_execution_authority": {
-        "since": "0.5.0",
-        "why": "Execution hand-off is not exposed."
-      },
-      "release_reservation": {
-        "since": "0.5.0",
-        "why": "Reservations are not exposed."
-      },
-      "replay_recording": {
-        "since": "0.5.0",
-        "why": "Recordings can be exported but not replayed."
-      },
-      "representation_changes": {
-        "since": "0.5.0",
-        "why": "Representation changes are not exposed."
-      },
-      "resume_part": {
-        "since": "0.5.0",
-        "why": "Holding a failed part is not exposed."
-      },
-      "set_agency_queue_depth": {
-        "since": "0.5.0",
-        "why": "The observation queue uses its default."
-      },
-      "set_clock_owner": {
-        "since": "0.5.0",
-        "why": "Clock ownership is not exposed."
-      },
-      "set_coordinator_limits": {
-        "since": "0.5.0",
-        "why": "Coordinator limits use the defaults."
-      },
       "set_decision_point": {
         "since": "0.5.0",
         "why": "Needs a Python callback contract."
-      },
-      "set_limits": {
-        "since": "0.5.0",
-        "why": "Queue and telemetry limits use the defaults."
-      },
-      "set_observation_demand": {
-        "since": "0.5.0",
-        "why": "Actor fidelity cannot follow what the host is watching."
       },
       "set_promotion_callback": {
         "since": "0.5.0",
         "why": "Needs a Python callback contract."
       },
-      "set_promotion_rules": {
-        "since": "0.5.0",
-        "why": "Actor promotion is not exposed."
-      },
       "set_provider_timeout": {
         "since": "0.5.0",
-        "why": "Applies to host callbacks, which Python cannot supply yet."
-      },
-      "slots": {
-        "since": "0.5.0",
-        "why": "Slot ownership is only partly visible through ownership()."
-      },
-      "start_activity": {
-        "since": "0.5.0",
-        "why": "Direct agency submission is not exposed."
-      },
-      "step_tick_as": {
-        "since": "0.5.0",
-        "why": "Clock ownership is not exposed."
-      },
-      "submit_agency": {
-        "since": "0.5.0",
-        "why": "Direct agency submission is not exposed."
-      },
-      "suspend_part": {
-        "since": "0.5.0",
-        "why": "Holding a failed part is not exposed."
-      },
-      "suspended_parts": {
-        "since": "0.5.0",
-        "why": "Holding a failed part is not exposed."
-      },
-      "wanted_event_types": {
-        "since": "0.5.0",
-        "why": "A host cannot filter the events it delivers."
-      },
-      "world_frontier": {
-        "since": "0.5.0",
-        "why": "Not exposed on its own."
-      },
-      "world_hash": {
-        "since": "0.5.0",
-        "why": "Not exposed on its own. See state_hashes()."
+        "why": "Applies only to external providers, pending the Python callback contract."
       }
     }
   },
@@ -217,24 +57,7 @@
         "why": "Any is its Python type."
       }
     },
-    "unbound": {
-      "fixed": {
-        "since": "0.5.0",
-        "why": "Generated classes type it as Any and do not check it."
-      },
-      "list": {
-        "since": "0.5.0",
-        "why": "Generated classes type it as Any and do not check it."
-      },
-      "map": {
-        "since": "0.5.0",
-        "why": "Generated classes type it as Any and do not check it."
-      },
-      "symbol": {
-        "since": "0.5.0",
-        "why": "Generated classes type it as Any and do not check it."
-      }
-    }
+    "unbound": {}
   },
   "scribe.keys": {
     "passthrough": "actions.capabilities actions.cost actions.duration_ticks actions.interruptible actions.performs actions.produces actions.requires actions.reservations actions.retry_after actions.satisfies actions.targets activities.conflict_scope activities.goals activities.interruptible activities.progress_units activities.required_capabilities activities.subject_archetypes activities.version actor_runs.steps actor_runs.until actor_settings.failure_cooldown_ticks actor_settings.goal_hysteresis actor_settings.max_planning_expansions actors.archetype actors.entity actors.groups actors.knows actors.location actors.needs actors.preferences actors.profile actors.sees archetypes.actions archetypes.capabilities archetypes.entity_type archetypes.goals archetypes.needs archetypes.preferences associations.reference associations.scope associations.symbol attributes.of attributes.type attributes.unit authority_scopes.actors authority_scopes.authority authority_scopes.holder authority_scopes.operations belief_decay.archetype belief_decay.forget_at belief_decay.interval_ticks belief_decay.per_tick belief_decay.predicate bundle.graphs calibrations.checks calibrations.recorded calibrations.recorded_records calibrations.run calibrations.seed_count calibrations.seeds checks.expr collections.capacity collections.exclusive collections.kind collections.members collections.mutations collections.others collections.renew_incarnation collections.stream collections.visibility collectives.assigns collectives.compulsory collectives.group collectives.interval collectives.leader collectives.lease_ticks collectives.max_active collectives.per_target collectives.priority_class collectives.score collectives.speaks_for collectives.targets conditions.terminal conditions.when decision_profiles.agent decision_profiles.archetype decision_profiles.fidelity decision_profiles.goal decision_profiles.group decision_profiles.plan decision_profiles.version entities.attrs entities.balances entities.type entity_types.attributes entity_types.holds_resources event_types.fields event_types.witnessed fidelity.default fidelity.hysteresis fidelity.min_residence_ticks fidelity.profiles fidelity.rules goals.deadline_tick goals.earliest_tick goals.estimated_cost goals.expected_benefit goals.interruptible goals.min_commitment_ticks goals.need goals.need_min goals.obligation goals.only_if goals.preference goals.priority_class goals.risk goals.urgency goals.wants goals.weights graphs.activation_triggers graphs.activation_triggers.condition graphs.activation_triggers.context_map graphs.activation_triggers.cooldown_ticks graphs.activation_triggers.dedup_key graphs.activation_triggers.event_type graphs.activation_triggers.id graphs.activation_triggers.label graphs.activation_triggers.max_instances graphs.activation_triggers.note graphs.activation_triggers.priority graphs.allow_partial_binding_search graphs.arc_policies graphs.arcs graphs.completion_condition graphs.constraint_fallback graphs.constraints graphs.constraints.condition graphs.constraints.evaluation_phase graphs.constraints.expires_at_tick graphs.constraints.expiry graphs.constraints.hard graphs.constraints.id graphs.constraints.label graphs.constraints.note graphs.constraints.reason_code graphs.constraints.scope graphs.constraints.severity graphs.constraints.soft_penalty graphs.constraints.target_arc graphs.constraints.target_node graphs.default_policy graphs.edges graphs.edges.binding_correlation graphs.edges.binding_correlation.kind graphs.edges.binding_correlation.ordinal graphs.edges.binding_correlation.roles graphs.edges.id graphs.edges.instance_scope graphs.edges.kind graphs.edges.label graphs.edges.note graphs.edges.source graphs.edges.source_outcome graphs.edges.status graphs.edges.target graphs.edges.token graphs.edges.urgency_delta graphs.late_result_policy graphs.nodes graphs.nodes.alternate_disposition graphs.nodes.arc_id graphs.nodes.cost graphs.nodes.eligibility graphs.nodes.exclusion_keys graphs.nodes.failure_policy graphs.nodes.failure_policy.kind graphs.nodes.failure_policy.max_attempts graphs.nodes.failure_policy.max_substitutions graphs.nodes.failure_policy.outcome graphs.nodes.failure_policy.role graphs.nodes.id graphs.nodes.invalidation graphs.nodes.invalidation.states graphs.nodes.invalidation.when graphs.nodes.kind graphs.nodes.label graphs.nodes.late_result_policy graphs.nodes.note graphs.nodes.outcomes graphs.nodes.outcomes.effects graphs.nodes.outcomes.id graphs.nodes.outcomes.label graphs.nodes.outcomes.note graphs.nodes.outcomes.order graphs.nodes.outcomes.when graphs.nodes.policy graphs.nodes.priority graphs.nodes.repeat graphs.nodes.repeat.cooldown_ticks graphs.nodes.repeat.count_on_select graphs.nodes.repeat.key_roles graphs.nodes.repeat.max_count graphs.nodes.repeat.scope graphs.nodes.roles graphs.nodes.start_effects graphs.nodes.suspension_policy graphs.nodes.timeout_after_event graphs.nodes.timeout_outcome graphs.nodes.timeout_ticks graphs.nodes.visibility_policy graphs.obligations graphs.obligations.closure_required graphs.obligations.deadline_disposition graphs.obligations.deadline_disposition.disposition graphs.obligations.deadline_disposition.status graphs.obligations.deadline_ticks graphs.obligations.disposition_states graphs.obligations.escalation graphs.obligations.escalation.activate_gate graphs.obligations.escalation.after_ticks graphs.obligations.escalation.id graphs.obligations.escalation.target_node graphs.obligations.escalation.urgency_delta graphs.obligations.id graphs.obligations.label graphs.obligations.note graphs.obligations.open_on graphs.obligations.permitted_dispositions graphs.obligations.priority graphs.obligations.resolution_conditions graphs.obligations.resolution_conditions.disposition graphs.obligations.resolution_conditions.status graphs.obligations.resolution_conditions.when graphs.outcome_groups graphs.outcome_groups.deadline_ticks graphs.outcome_groups.evaluation_boundary graphs.outcome_groups.fallback graphs.outcome_groups.id graphs.outcome_groups.label graphs.outcome_groups.max_count graphs.outcome_groups.members graphs.outcome_groups.members.node graphs.outcome_groups.members.outcome graphs.outcome_groups.min_count graphs.outcome_groups.note graphs.outcome_groups.resolution_scope graphs.roles graphs.roles.binding_scope graphs.roles.context_key graphs.roles.distinct_from graphs.roles.entity graphs.roles.entity_type graphs.roles.from_node graphs.roles.from_role graphs.roles.hold graphs.roles.hold.reason graphs.roles.hold.refuses graphs.roles.id graphs.roles.label graphs.roles.max_cardinality graphs.roles.min_cardinality graphs.roles.mode graphs.roles.note graphs.roles.replacement_allowed graphs.roles.require_available graphs.roles.required_fact graphs.suspension_policy graphs.version holds.entity holds.holder holds.reason holds.refuses holds.until host_actions.actor host_actions.authority host_actions.capabilities host_actions.parameters host_actions.result inference_rules.confidence_factor inference_rules.output inference_rules.premises invariants.condition invariants.entity_type learning.event_type learning.evidence_fields learning.given learning.initial learning.keep_evidence_ticks learning.max learning.min learning.otherwise learning.predicate learning.rate learning.recipients learning.subject learning.value living_runs.expect living_runs.graphs living_runs.host living_runs.save_load_at living_runs.steps living_runs.until modules.actors modules.narrative modules.world needs.rate_per_tick needs.threshold offers.action offers.capacity offers.open offers.place offers.tags perception.confidence perception.confidence_from perception.event_type perception.evidence_fields perception.expires_after perception.predicate perception.recipients perception.repeat perception.subject perception.value predicates.subject predicates.type predicates.unit procedures.deadline_ticks procedures.order procedures.reset_passes_on_submit procedures.selection procedures.steps procedures.work_limit project.id project.label project.profile project.seed project.version project.world_id projections.expr promotions.agent_prefix promotions.archetype promotions.beliefs promotions.cap promotions.capabilities promotions.event_type promotions.individual promotions.needs promotions.policies promotions.when_full references.instance_id references.local_id references.namespace references.retired references.scope relationship_kinds.from relationship_kinds.to relationships.from relationships.kind relationships.to reports.body reports.event_type reports.severity reports.source_field reports.sources reports.title reports.when resources.allow_debt resources.conserved resources.conserved_total resources.expiry_ticks resources.max_per_account resources.precision resources.unit result_types.codes result_types.fields routines.activity routines.actor routines.archetype routines.conflict_scope routines.first_tick routines.interval_ticks routines.max_overlap routines.required_units rules.condition rules.cooldown rules.effects rules.every rules.interval rules.max_applications_per_tick rules.phase rules.priority rules.trigger scenarios.steps scenarios.until society.command society.params stabilization.boundary stabilization.condition stabilization.effects stabilization.entity_type stabilization.group stabilization.max_iterations stabilization.on_limit time_types.ticks time_types.unit transitions.from transitions.of transitions.to trials.complete_requests trials.events trials.expect trials.facts trials.graph trials.knows trials.participants trials.relationships trials.source trials.until trials.world_scenario world_actions.authority_scope world_actions.cancellation_effects world_actions.command world_actions.costs world_actions.duration_ticks world_actions.effects world_actions.execution_mode world_actions.expected_benefit world_actions.expected_risk world_actions.failure_effects world_actions.goal_contribution world_actions.inputs world_actions.interruption_effects world_actions.interruption_policy world_actions.on_rival world_actions.outcomes world_actions.parameter_types world_actions.parameters world_actions.precondition world_actions.preference world_actions.required_capabilities world_actions.requires_authority world_actions.reservations world_actions.resource_cost world_actions.targets world_actions.time_cost"
