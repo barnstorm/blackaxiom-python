@@ -168,6 +168,8 @@ def seal(sdk, out):
 
 
 def write(path, value):
+    if path.exists():
+        path.chmod(stat.S_IREAD | stat.S_IWRITE)  # Bazel keeps a test's outputs read-only.
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf8", newline="\n")
 
 

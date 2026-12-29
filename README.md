@@ -115,7 +115,9 @@ does each step and pushes, tags and publishes nothing.
 3. `python release.py build --sdk ../blackaxiom-sdk --out dist/release` clones
    the pinned commits into a temporary workspace, runs the verifier there and
    keeps the wheel that passed with its digest in `release.json`. In the
-   development workspace this is `bazel test //checks:python_release`.
+   development workspace this is `bazel test //checks:python_release`. Copy
+   `python/` from its test outputs to `dist/release`, because the next run
+   replaces it.
 4. Commit the SDK. `python release.py seal --sdk ../blackaxiom-sdk --out dist/release`
    checks that nothing has moved since the test and records the SDK commit.
 

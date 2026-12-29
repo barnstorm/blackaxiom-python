@@ -1,6 +1,7 @@
 """The release tools, without a build: python -m unittest discover -s tools_tests"""
 import json
 from pathlib import Path
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -67,6 +68,8 @@ class Seal(unittest.TestCase):
         release.git(self.sdk, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
 
     def test_seal_records_the_commit(self):
+        # Bazel makes the outputs of a passed test read-only.
+        (self.out / "release.json").chmod(stat.S_IREAD)
         release.seal(self.sdk, self.out)
         self.assertEqual(json.loads((self.out / "release.json").read_text())["sdk"]["commit"],
                          release.git(self.sdk, "rev-parse", "HEAD"))
