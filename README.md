@@ -34,7 +34,7 @@ After verification, run the following in PowerShell from this directory.
 ```powershell
 uv venv --python 3.11 .venv
 uvx --from maturin==1.12.6 maturin build --release --locked -j 2 --interpreter .venv/Scripts/python.exe --out dist
-uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.5.0-cp311-abi3-win_amd64.whl
+uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.6.0-cp311-abi3-win_amd64.whl
 .venv/Scripts/python.exe examples/quality.py
 ```
 
