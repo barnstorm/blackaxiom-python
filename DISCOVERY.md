@@ -2,17 +2,21 @@
 
 ## Let the tool choose the actor and action
 
-Install the wheel, run the verifier and point `BLACKAXIOM_SCRIBE` at its
-SCRIBE binary as described below. The first command emits JSON for agent
+Follow the [source setup](README.md#build-from-a-fresh-clone) and run
+these commands from the repository root. The first command emits JSON for agent
 inspection. The second reruns the search and extracts a selected contrast.
 
 ```powershell
+$env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
 $source = "fixtures/experience/project.json"
-python -m blackaxiom.search $source
-python -m blackaxiom.search $source --index 0 --extract reduced
+.venv/Scripts/python.exe -m blackaxiom.search $source
+.venv/Scripts/python.exe -m blackaxiom.search $source --index 0 --extract reduced
 ```
 
-In Python, keep the returned objects to avoid rescanning.
+Pick an index from the first command. The second writes `reduced/project.json`,
+its compiled export, `summary.json` and the detailed evidence in `reduction.json`.
+Use a fresh destination. Alternatively, keep the Python objects to avoid
+rescanning.
 
 ```python
 from pathlib import Path
@@ -25,7 +29,7 @@ if matches:
     print(matches[0].summary())
     result = minimize(project, matches[0])
     print(result.summary())
-    result.export(Path("reduced"))
+    result.export(Path("reduced-python"))
 ```
 
 For an agent, start with the change and added input. Check the context,
@@ -135,6 +139,8 @@ and intent identify the observation and are never installed as target rules.
 
 ## Test both links
 
+Continue in the same Python session.
+
 ```python
 no_learning = candidate.without(project, weight=False)
 no_scoring = candidate.without(project, learning=False)
@@ -150,7 +156,10 @@ swaps the recipient, and prevents an upstream authority from issuing a notice.
 
 ## Reuse the mechanism
 
+Run `examples/discover.py` above first to produce the evidence file.
+
 ```python
+from examples.discover import patrol
 import json
 from pathlib import Path
 from blackaxiom.discovery import Candidate
@@ -158,7 +167,7 @@ from blackaxiom.discovery import Candidate
 data = json.loads(Path("discovery/evidence.json").read_text(encoding="utf8"))
 if data["qualified"]:
     learned = Candidate(**data["candidate"])
-    # target supplies its own goal, event vocabulary, actor and world.
+    target = patrol()  # Fresh project with its own goal, actor and world.
     adapted = learned.install(target, goal="goal:scout",
                               event="ford:warning", rule_id="ford:lesson")
 ```

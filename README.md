@@ -4,45 +4,68 @@ Run an exported world in the Python process. Python chooses the inputs, inspects
 reports and handles external work. The Rust Host coordinates EDICT, ANIMUS and
 OMEN. The wheel embeds these providers and needs no game engine or server.
 
-[Behavior discovery](DISCOVERY.md) traces a choice to its evidence, tests
-alternative explanations and transfers a learned preference into another project.
+| What you have | Where to start | What you get |
+| --- | --- | --- |
+| A compiled export | [Run a session](#run-a-session) | Tick reports, queries and restorable checkpoints |
+| A SCRIBE `project.json` | [Author in Python](AUTHORING.md) | Typed commands, editable declarations and verified exports |
+| An interesting decision | [Discover a behavior](DISCOVERY.md) | Contrasting runs, supporting rules and evidence for reuse |
+| A running integration | [Session reference](SESSION.md) | Methods grouped by task, including retries and external execution |
+
+## Install a published wheel
+
+Download the Windows x64 `.whl` from [GitHub Releases](https://github.com/barnstorm/blackaxiom-python/releases).
+From PowerShell in the download directory, with one BlackAxiom wheel present,
+run the following. These examples use uv and CPython 3.11.
+
+```powershell
+uv venv --python 3.11 .venv
+uv pip install --python .venv/Scripts/python.exe (Get-Item ./blackaxiom-*.whl).FullName
+.venv/Scripts/python.exe -c "import blackaxiom as ba; print(ba.__version__, ba.FEATURES)"
+```
+
+Use the docs at the tag matching the installed version. The examples here
+target **0.7.0**. If that wheel is unavailable, build this checkout below.
+Running an existing export needs only the wheel. Compiling source also
+requires the matching SCRIBE executable.
 
 ## Build from a fresh clone
 
-Use a new workspace with Git, Rust, a native linker, uv and CPython 3.11
-installed. The Windows build uses the MSVC toolchain.
+To run the bundled examples, start in an empty parent directory with Git,
+Rust, the Windows MSVC toolchain, uv and CPython 3.11 available.
 
 ```powershell
 git clone https://github.com/barnstorm/blackaxiom-python.git
 cd blackaxiom-python
 python bootstrap.py
-python verify.py
-```
-
-`bootstrap.py` checks out the tested revisions of seven companion repositories,
-listed in `revisions.json`, as siblings of this directory. Existing checkouts
-stay untouched. Cargo uses these local paths. ORACLE remains disabled in the
-wheel. SCRIBE compiles the test projects in `fixtures/`, which are copies of the
-SDK's examples. The verifier builds SCRIBE and the
-release wheel, installs the wheel in a temporary environment and runs the
-examples and the test suite.
-
-## Try it
-
-After verification, run the following in PowerShell from this directory.
-
-```powershell
+python verify.py --out dist/verified
 uv venv --python 3.11 .venv
-uvx --from maturin==1.12.6 maturin build --release --locked -j 2 --interpreter .venv/Scripts/python.exe --out dist
-uv pip install --python .venv/Scripts/python.exe dist/blackaxiom-0.7.0-cp311-abi3-win_amd64.whl
+uv pip install --python .venv/Scripts/python.exe (Get-Item dist/verified/blackaxiom-*.whl).FullName
+$env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
 .venv/Scripts/python.exe examples/quality.py
 ```
 
-The verifier compiles `fixtures/experience` into `target/experience`.
-Pass another exported project directory with the same scenarios as an
-argument to override it. Two returns normally lead to two notices and
-a test. Suspend the office just after reloading and it cannot issue the second
-notice. The controller releases the lot instead. Both runs use the same export.
+`bootstrap.py` checks out seven sibling repositories at the commits in
+[revisions.json](revisions.json). It stops if an existing checkout differs.
+`verify.py` builds SCRIBE and the wheel, exports the quality fixture, then
+runs tests and examples in an isolated environment. `--out` keeps the tested
+wheel. Use a fresh output directory so the install selects only that build.
+
+The two runs should print these counts after saving and restoring.
+
+```text
+run:two {'notice': 2, 'test': 1, 'release': 0}
+run:refused {'notice': 1, 'test': 0, 'release': 1}
+```
+
+Both runs use the same rules. Suspending the office prevents a second notice,
+so the controller releases the lot. [See the two scenarios](examples/quality.py).
+
+## Run a session
+
+Run this from the repository root with `.venv/Scripts/python.exe` after
+verification. For your own project use its `dist` directory and the value of
+`project.world_id` from its source. The commands and actor names below
+belong to the quality fixture.
 
 ```python
 from blackaxiom import Session
@@ -64,53 +87,22 @@ with Session.load(export, "quality", block) as resumed:
     print(resumed.tick(), resumed.state_hashes())
 ```
 
-## Using the API
+## Working with a live world
 
-See the [typed signatures](python/blackaxiom/__init__.pyi). Use the export
-directory containing the manifest. See [authoring](AUTHORING.md) to generate
-project-specific Python classes and turn a simulation into a reusable project.
-ORACLE is outside this build. Check `blackaxiom.FEATURES` for the linked parts.
-
-* Use one caller per session. Each session owns one Rust thread. Calls are
-  synchronous and release the GIL during native work. Independent sessions can
-  run concurrently. Use a context manager or call `close()` to join the worker.
-* Batch with `advance_to(tick)` to avoid one Python call per tick. It returns
-  all reports, so use bounded intervals. A failed advance can already have
-  committed earlier ticks. Inspect `BlackAxiomError.operation`, `.code` and
-  `.details` (including partial reports and the failed tick) before retrying.
-* Records are detached dictionaries. Values include strings, signed 64-bit
-  integers, booleans, lists, string-keyed dictionaries, `None` and the distinct
-  `blackaxiom.UNKNOWN` singleton. Test unknowns with `is`. Tuples become lists.
-  Floats and cyclic inputs are rejected. Keep checkpoint values intact across
-  restore. Plain JSON has no representation for the unknown singleton.
-* The caller has host authority. For scoped reads pass an explicit trusted
-  observer to `query` or `events`. Omitting it selects the host view.
-* For external execution, claim an actor, read `host_intents()` and carry
-  the intent's executor and epoch through progress and outcome reports.
-  Reconcile outstanding work on load before repeating outside effects.
-  `require_complete()` rejects saves with unsaved components. The restore
-  path disables silent restart. Read `load_info` for Host diagnostics.
-* To open a save in a changed export, pass the archived packages that changed
-  to `Session.load_migrated`, for example `{"previous_world": old_world}`. The
-  SDK's host integration guide lists the changes the Host accepts. Check
-  `load_info["mismatched"]` and keep the original save until the new one loads.
-* `host_requests()` lists what a story is waiting for the game to do. Answer
-  with `report_outcome`. `narrative_requests()` also lists the requests the
-  Host routes to the world. `narrative_input` sends an OMEN command directly,
-  such as `core:instantiate_graph`.
-
-In the full BlackAxiom development workspace, `bazel test //checks:python_bindings`
-invokes the same verifier. The initial test platform is Windows x64 with CPython 3.11. The
-wheel targets the CPython 3.11 stable ABI.
+Use the [Session reference](SESSION.md) to choose a method and the
+[typed signatures](python/blackaxiom/__init__.pyi) for exact arguments.
+The wheel targets the CPython 3.11 stable ABI. In the full development
+workspace, `bazel test //checks:python_bindings` runs the verifier.
 
 ## Host controls and replay
 
-Use `Session.open_with_profile(path, world, profile, seed=0, graphs=...)` to
-select a NEXUS profile. Pass a dictionary such as one returned by `profile()`.
-Read `slots()` and `clock_owner()` before taking over the clock. After
-`set_clock_owner("driver")`, step with `step_tick_as("driver", sim.tick() + 1)`.
+To check reproducibility, capture a run and replay it against the same export.
+This example uses the fixture from the previous section.
 
 ```python
+from blackaxiom import Session
+
+path, world = "target/experience/dist", "quality"
 with Session.open(path, world, 7) as sim:
     sim.set_limits({**sim.limits(), "max_due_commands": 128})
     sim.start_recording()
@@ -119,8 +111,7 @@ with Session.open(path, world, 7) as sim:
     sim.stop_recording()
 
 report = Session.replay_recording(path, world, recording)
-if not report["identical"]:
-    print(report["divergence"])
+assert report["identical"], report["divergence"]
 ```
 
 `Session.compare_recordings(a, b)` compares two runs without opening a world.
@@ -129,19 +120,12 @@ calls (`hand_off`, `submit_agency`, `start_activity`, `acquire_reservation` and
 `release_reservation`) are outside Host's recorded input stream. Make those
 changes before starting a recording if replay needs them in the initial save.
 
-* Inspect `due_commands()`, `coordinator_limits()` and `suspended_parts()`.
-  Suspend or resume `"agency"` or `"narrative"` with `suspend_part` and
-  `resume_part`.
-* `open_intents(prefix)` filters by action name. Use `execution_checkpoint(actor)`
-  before `hand_off(request)`. Pass NEXUS intent, handoff and reservation
-  dictionaries intact, including the lease epoch on release. Check the
-  returned receipt for the provider's decision.
-* `start_activity(activity)` reads an ANIMUS activity record with
-  `activity_id`, `definition_id` and `subject_id`. `set_promotion_rules(rules)`
-  accepts declarative rules. `clear_promotion_callback()` clears these too.
-  `representation_changes()` lists pending cohort contractions and expansions.
-* This wheel has no Python callback registration or external provider timeouts.
-  Raw Rust engine handles and the optional ORACLE provider stay separate.
+## Upgrading from 0.6
+
+Version 0.7 adds 39 Host methods. See [Session](SESSION.md) for profiles,
+clock ownership, queue limits, reservations, handoffs and cohort changes.
+Python callbacks and external provider timeouts remain unavailable.
+The optional ORACLE provider stays separate.
 
 Generated source now types and checks `fixed` as a signed 64-bit integer,
 `symbol` as a nonempty string, `list` as `list[Any]` and `map` as

@@ -5,13 +5,50 @@ generating a module, editing and constructing commands work with the wheel
 alone. Simulation from source and export also need the matching SCRIBE CLI.
 Set `BLACKAXIOM_SCRIBE` to its absolute path or put `scribe` on PATH.
 
+## Run a complete experiment
+
+From the binding directory after running `python verify.py` and installing
+the wheel in `.venv` as described in the README, use PowerShell.
+
+```powershell
+$env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
+.venv/Scripts/python.exe examples/author.py fixtures/experience/project.json selected
+```
+
+Use a fresh output directory. The [example](examples/author.py) compares
+two initial states with identical external inputs. The cleared office issues
+two notices, and the controller tests the lot. The other office issues none
+and the controller releases the lot. Python selects the first behavior. SCRIBE
+runs the selected inputs again and checks the observed counts before the
+directory becomes visible.
+
+| File in selected | Reuse |
+| --- | --- |
+| project.json | Editable project including the new run and its expectations |
+| quality.py | Importable Python API for this revision |
+| dist/quality.edictpack.json | Compiled world |
+| dist/quality.cngpack.json and quality.cngb | OMEN narrative |
+| dist/quality.animuspack.json | Agency |
+| dist/quality.sigil.json | Public catalog with the marked placement |
+
+Keep the manifest, symbols, bindings, locks and packages together when opening
+a session. Each package still needs its declared dependencies. The source can
+include private material even when SCRIBE filters the public catalog.
+
 ## Find the owner before writing a rule
 
 Use `project.explain()` on live source or `quality.explain()` in a generated
 module. The generated guide is a snapshot. Use `quality.author(project)` to
 verify the source fingerprint and get an editable copy.
 
+Run this block from the repository root after creating `selected` above.
+It loads the generated module from that folder. Run generated Python only
+from a trusted source.
+
 ```python
+import sys
+sys.stdout.reconfigure(encoding="utf-8")  # Also support redirected Windows output.
+sys.path.insert(0, "selected")
 import quality
 from blackaxiom.authoring import Project, Reference
 
@@ -51,50 +88,23 @@ Inspect warnings on imported source before exporting. Intent methods reject
 known misplaced fields and typed declarations copied into the wrong section.
 Raw source editing remains available. SCRIBE performs full validation.
 
-## Run a complete experiment
-
-From the binding directory after running `python verify.py` and installing
-the wheel in `.venv` as described in the README, use PowerShell.
+## Generate and use typed commands
 
 ```powershell
-$env:BLACKAXIOM_SCRIBE = (Resolve-Path target/authoring/debug/scribe.exe).Path
-.venv/Scripts/python.exe examples/author.py fixtures/experience/project.json selected
+.venv/Scripts/python.exe -m blackaxiom.generate fixtures/experience/project.json plant.py
 ```
 
-Use a fresh output directory. The [example](examples/author.py) compares
-two initial states with identical external inputs. The cleared office issues
-two notices, and the controller tests the lot. The other office issues none
-and the controller releases the lot. Python selects the first behavior. SCRIBE
-runs the selected inputs again and checks the observed counts before the
-directory becomes visible.
-
-| File in selected | Reuse |
-| --- | --- |
-| project.json | Editable project including the new run and its expectations |
-| quality.py | Importable Python API for this revision |
-| dist/quality.edictpack.json | Compiled world |
-| dist/quality.cngpack.json and quality.cngb | OMEN narrative |
-| dist/quality.animuspack.json | Agency |
-| dist/quality.sigil.json | Public catalog with the marked placement |
-
-Keep the manifest, symbols, bindings, locks and packages together when opening
-a session. Each package still needs its declared dependencies. The source can
-include private material even when SCRIBE filters the public catalog.
-
-## Generate an API for another project
-
-```powershell
-.venv/Scripts/python.exe -m blackaxiom.generate path/to/project.json plant.py
-```
-
-With the generated file beside your script, use the generated signatures.
+Run the Python below from the same folder as `plant.py`, with
+`BLACKAXIOM_SCRIBE` set as above. Use a fresh `verified` output path.
+For your own project, substitute your source path in both places and
+look up the generated identifiers in `plant.NAMES`.
 
 ```python
 import plant
 from blackaxiom.authoring import Project
 from blackaxiom.experiment import Experiment
 
-p = Project.read("path/to/project.json")
+p = Project.read("fixtures/experience/project.json")
 plant.verify(p)
 office = plant.resources.office_quality.bind(p)
 assert office.cleared is True
@@ -124,6 +134,9 @@ when bypassing Experiment.
 
 ## Compose with source objects
 
+Continue with `p` from the previous block. `edit()` returns a separate
+project, so this export leaves the original intact.
+
 ```python
 from blackaxiom.authoring import Reference
 
@@ -149,7 +162,10 @@ file. Unknown sections survive as ordinary source data.
 
 This version targets self-contained SCRIBE v1 projects. It exposes typed
 entity attributes, declared action inputs and event fields, graph and node
-views, and placement marks. Undeclared types stay generic. The dynamic
+views, and placement marks. Generated `fixed` fields take signed 64-bit integers in the declared units,
+`symbol` takes a nonempty string, `list` takes a list and `map` takes a
+dictionary with string keys. Container elements remain generic. Undeclared
+types stay generic. The dynamic
 `source` dictionaries are an escape hatch. Treat project data as trusted
 when invoking external tools. Use fresh output paths for each trial.
 
