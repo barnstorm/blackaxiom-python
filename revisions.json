@@ -1,6 +1,6 @@
 {
   "blackaxiom-host": {
-    "commit": "e165e9860def4b79bd2e475cd289df2f887e5ec5",
+    "commit": "f3fff084000a26c6edb4ba5c4fe3fa2f9bbdb096",
     "remote": "https://github.com/barnstorm/blackaxiom-host"
   },
   "blackaxiom-nexus": {
@@ -20,7 +20,7 @@
     "remote": "https://github.com/barnstorm/blackaxiom-omen"
   },
   "blackaxiom-oracle": {
-    "commit": "b08b2f54bf3d61ebebfc1b483868bf1865a0cf3f",
+    "commit": "06b1a1e85f3b5edae7bd1512c0f3e027f888430e",
     "remote": "https://github.com/barnstorm/blackaxiom-oracle"
   },
   "blackaxiom-scribe": {
