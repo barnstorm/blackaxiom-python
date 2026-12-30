@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "blackaxiom"
-version = "0.7.0"
+version = "0.7.1"
 description = "Native BlackAxiom sessions for Python"
 requires-python = ">=3.11"
 license = "MIT"
