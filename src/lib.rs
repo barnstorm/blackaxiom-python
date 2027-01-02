@@ -609,6 +609,13 @@ impl Session {
         self.run(py, "host_intents", move |s| Ok(s.host_intents()))
     }
 
+    /// World receipts for submitted, still-held intents. Match operation_id to host_intents()[i]["id"].
+    fn host_intent_receipts(&mut self, py: Python<'_>) -> PyResult<Object> {
+        self.run(py, "host_intent_receipts", move |s| {
+            Ok(s.host_intent_receipts())
+        })
+    }
+
     fn host_requests(&mut self, py: Python<'_>) -> PyResult<Object> {
         self.run(py, "host_requests", move |s| Ok(s.host_requests()))
     }

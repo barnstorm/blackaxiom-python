@@ -68,6 +68,7 @@ class Sessions(unittest.TestCase):
             block = sim.save().require_complete()
         with Session.load(EXPORT, "quality", block) as sim:
             self.assertEqual(sim.host_intents(), [intent])
+            self.assertEqual(sim.host_intent_receipts(), [])
             key, epoch = intent["id"], lease["epoch"]
             self.assertIsNotNone(sim.explain(key))
             with self.assertRaises(BlackAxiomError):
@@ -75,6 +76,49 @@ class Sessions(unittest.TestCase):
             sim.report_progress_as(key, "lab", epoch, 500)
             sim.report_outcome(key, True, "ok", executor="lab", epoch=epoch)
             self.assertEqual(sim.host_intents(), [])
+
+    def test_executor_recovers_submitted_work(self):
+        # Only the controller can act on its own behalf.
+        for who, status in (("individual:controller", "completed"), ("individual:peer", "failed")):
+            with self.subTest(who=who):
+                self.recover_submission(who, status)
+
+    def recover_submission(self, who, status):
+        ok = status == "completed"
+        with Session.open(EXPORT, "quality", 7) as sim:
+            schedule(sim)
+            sim.claim("agent:controller", "lab")
+            sim.advance_to(20)
+            intent, = sim.host_intents()
+            key = intent["id"]
+            sim.submit({"type": "quality:report", "params": {"who": "individual:controller"}})
+            queued = sim.submit({"intent": key, "executor": intent["executor"], "epoch": intent["epoch"],
+                                 "params": {"who": who}})
+            self.assertEqual((queued["operation_id"], queued["status"]), (key, "queued"))
+            pending = sim.save().require_complete()
+        with Session.load(EXPORT, "quality", pending) as sim:
+            self.assertEqual(sim.host_intent_receipts(), [queued])
+            tick = sim.step()
+            answer, = [r for r in tick["host_receipts"] if r["operation_id"] == key]
+            self.assertEqual(answer["status"], status, answer)
+            self.assertEqual([e["type"] for e in tick["world_events"]].count(intent["performs"]), int(ok))
+            answered = sim.save().require_complete()
+        with Session.load(EXPORT, "quality", answered) as sim:
+            held, = sim.host_intents()
+            receipt, = sim.host_intent_receipts()
+            self.assertEqual(receipt, answer)
+            self.assertEqual(held["id"], receipt["operation_id"])
+            code = "OK" if ok else receipt["code"]
+            with self.assertRaises(BlackAxiomError):
+                sim.report_outcome(key, ok, code, executor=held["executor"], epoch=held["epoch"] + 1)
+            self.assertEqual(sim.host_intent_receipts(), [answer])
+            sim.report_outcome(key, ok, code, executor=held["executor"], epoch=held["epoch"])
+            self.assertEqual(sim.explain(key)["state"], "committed" if ok else "failed")
+            reported = sim.save().require_complete()
+        with Session.load(EXPORT, "quality", reported) as sim:
+            self.assertEqual(sim.host_intents(), [])
+            self.assertEqual(sim.host_intent_receipts(), [])
+            self.assertNotIn(intent["performs"], [e["type"] for e in sim.step()["world_events"]])
 
     def test_detached_data_and_retry(self):
         with Session.open(EXPORT, "quality") as sim:

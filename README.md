@@ -36,7 +36,7 @@ Both runs use the same rules. Suspending the office prevents a second notice,
 so the controller releases the lot. [See the two scenarios](examples/quality.py).
 
 Use the docs at the tag matching the installed version. The examples here
-target **0.7.0**. If that wheel is unavailable, build this checkout below.
+target **0.8.0**. If that wheel is unavailable, build this checkout below.
 Running an existing export needs only the wheel. Compiling source also
 requires the matching SCRIBE executable.
 

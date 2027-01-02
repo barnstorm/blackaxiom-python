@@ -2,7 +2,7 @@
 
 A `Session` owns a running world. Use the [quick start](README.md#run-a-session)
 for setup and the [type stubs](python/blackaxiom/__init__.pyi) for exact
-signatures, defaults and return types. This guide covers the embedded 0.7.0
+signatures, defaults and return types. This guide covers the embedded 0.8.0
 providers. Check `blackaxiom.FEATURES` and `blackaxiom.__version__` at runtime.
 
 | Goal | Use | Keep |
@@ -92,8 +92,18 @@ the current tick before retrying. Reconcile external effects separately.
 
 For an actor the application will execute, `claim(actor, executor)` returns
 a lease. Read `host_intents()` for pending work. Keep the intent ID,
-executor and epoch together. After restore, check which intents are still
-open and reconcile the external system before retrying anything.
+executor and epoch together. To hand a performed action to the world,
+call `sim.submit({"intent": intent["id"], "executor": intent["executor"], "epoch": intent["epoch"]})`.
+
+After loading a checkpoint, match each `host_intent_receipts()` entry's
+`operation_id` to the `id` in `host_intents()` before dispatching work.
+This read-only list covers world submissions still awaiting an executor report.
+
+| Receipt for the held intent | Executor action |
+| --- | --- |
+| Absent | Check the physical executor's saved progress and reconcile any external effects before continuing. |
+| `queued`, `accepted`, `running` or `reconciling` | Wait for a final answer. Inspect later tick reports under `host_receipts`. Do not resubmit or repeat the action. |
+| `completed`, `failed`, `rejected`, `cancelled` or `expired` | Report the actual outcome once under the current lease. The intent and its receipt leave these lists on a successful report. |
 
 - `report_progress_as(id, executor, epoch, progress)` takes 0–1000 for held
   intents or confirmed units for persistent activities.
@@ -119,7 +129,7 @@ open and reconcile the external system before retrying anything.
 | Group or separate subjects | `contract_cohort(request)` and `expand_cohort(request)`. Inspect `representation_changes()` for transitions awaiting the world. |
 
 Python callback registration and external provider timeouts are unavailable
-in 0.7.0. See the [capability inventory](capabilities.json) for the precise gaps.
+in 0.8.0. See the [capability inventory](capabilities.json) for the precise gaps.
 
 ## Restore and replay
 

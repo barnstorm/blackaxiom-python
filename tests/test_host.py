@@ -57,6 +57,41 @@ class Migration(Exports):
             self.assertEqual(caught.exception.code, code)
 
 
+class Commitments(Exports):
+    def test_settle_from_reserved_stock_after_load(self):
+        resource = "quality:reagent"
+        self.project.source["units"] = [dict(id="quality:unit", label="Units")]
+        self.project.source["resources"] = [
+            dict(id=resource, label="Reagent", unit="quality:unit", precision=1, allow_debt=False)
+        ]
+        export = self.project.export(self.folder / "ledger")
+
+        def command(sim, action, **params):
+            queued = sim.submit({"type": "core:" + action, "params": params})
+            receipt, = [r for r in sim.step()["host_receipts"] if r["operation_id"] == queued["operation_id"]]
+            self.assertEqual(receipt["status"], "completed", receipt)
+
+        def balance(sim, account):
+            row, = sim.query("world", dict(kind="balance", account=account, resource=resource))["items"]
+            return row["balance"], row["available"]
+
+        source, target = "pool:sender", "pool:recipient"
+        debtor, creditor = "individual:controller", "individual:peer"
+        with Session.open(export, "quality", 7) as sim:
+            command(sim, "create_account", id=source, owner=debtor)
+            command(sim, "create_account", id=target, owner=creditor)
+            command(sim, "produce", account=source, resource=resource, quantity=4)
+            command(sim, "create_commitment", id="commitment:1", debtor=debtor, creditor=creditor,
+                    resource=resource, quantity=4, reservations=[dict(account=source, resource=resource, quantity=4)])
+            command(sim, "transition_commitment", commitment="commitment:1", to="accepted")
+            saved = sim.save().require_complete()
+        with Session.load(export, "quality", saved) as sim:
+            self.assertEqual(balance(sim, source), (4, 0))
+            command(sim, "settle_commitment", commitment="commitment:1", from_account=source, to_account=target)
+            self.assertEqual(balance(sim, source), (0, 0))
+            self.assertEqual(balance(sim, target), (4, 4))
+
+
 class Story(Exports):
     def test_start_a_story_and_answer_its_request(self):
         node = self.project.graphs["quality:followup"].nodes["quality:sample"].source

@@ -1,6 +1,6 @@
 {
   "blackaxiom-host": {
-    "commit": "f3fff084000a26c6edb4ba5c4fe3fa2f9bbdb096",
+    "commit": "69b46e6bdc6d485aa2946e9c3e1b7ea34cbe1291",
     "remote": "https://github.com/barnstorm/blackaxiom-host"
   },
   "blackaxiom-nexus": {
@@ -8,7 +8,7 @@
     "remote": "https://github.com/barnstorm/blackaxiom-nexus"
   },
   "blackaxiom-edict": {
-    "commit": "a43a3c086e7817d67fdf8ed866060324e75e4ec1",
+    "commit": "6ed70703d89b7560e45d05400fbd837befaa1dde",
     "remote": "https://github.com/barnstorm/blackaxiom-edict"
   },
   "blackaxiom-animus": {
